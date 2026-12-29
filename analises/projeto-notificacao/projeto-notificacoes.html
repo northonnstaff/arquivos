@@ -1,0 +1,208 @@
+<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>NG • Plano de notificações</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:990px;padding:4%;font:16px/1.55 -apple-system,BlinkMacSystemFont,Arial;color:#253951}h1,h2,h3{color:#123969;line-height:1.16}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-1.6px;margin:16px 0}h2{margin-top:42px;border-top:1px solid #ccdbea;padding-top:22px}small,strong,b{color:#143f71}small{font-weight:bold;letter-spacing:1px}button{cursor:pointer;border:none;background:transparent;color:#105ca6;font:inherit;font-weight:600;padding:7px}button:hover,button:focus-visible{background:#deedff;color:#123969;border-radius:6px}section{border:1px solid #cad9e7;background:#eff5fb;border-radius:13px;overflow:hidden;font-size:14px}header,nav,.flex{display:flex;align-items:center;gap:14px}header{background:#123a6d;color:white;padding:7px 18px}header button{margin-left:auto;position:relative;color:white;display:flex}sup{position:absolute;top:0;right:-5px;border-radius:20px;background:#c52648;font:700 12px/19px Arial;min-width:19px;color:white}nav{padding:9px 15px;white-space:nowrap;overflow:hidden;border-bottom:1px solid #cad9e7}.desk{display:grid;grid-template-columns:1fr min(440px,100%);gap:14px;padding:14px}.dash{padding:5px}.dash div,article{background:white;border-radius:10px;padding:16px;margin-bottom:12px}.dash b{display:block;font-size:24px}article{box-shadow:0 6px 24px #16396020;padding:0;overflow:hidden;align-self:start}.flex{padding:10px 14px;justify-content:space-between}article strong{font-size:19px}.item{display:flex;gap:12px;padding:14px;border-top:1px solid #dae4ed}.new{background:#f2f8ff;box-shadow:inset 3px 0 #1474cd}.item i{font:bold 18px/32px Arial;text-align:center;min-width:32px;height:32px;border-radius:50%;background:white;border:1px solid}.item button{font-size:13px;padding:6px 10px 0 0}.del{color:#a42740}.item b{display:block;font-size:15px}.on{box-shadow:inset 0 -3px #1672c3}aside{border-left:3px solid #12847c;padding:13px 18px;background:#eff9f7;margin:18px 0}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px;text-align:left;border-bottom:1px solid #d6e1ed;vertical-align:top;overflow-wrap:anywhere}th{background:#edf4fb}td:first-child{color:#143f71;font-weight:600;width:32%}pre{background:#102f51;color:#e3f6ff;border-radius:9px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}li{margin-bottom:9px}#mobile{max-width:370px;margin:auto}.narrow .dash,.narrow nav{display:none}.narrow .desk{display:block;padding:6px}.narrow .flex{gap:4px;padding:8px}.narrow .item button{min-height:44px}
+@media(max-width:720px){.dash,nav{display:none}.desk{display:block;padding:5px}.flex{flex-wrap:wrap;gap:4px}.item button{min-height:44px}}
+@media print{body{font-size:11pt;padding:0}section,tr,pre,aside{break-inside:avoid}h2,h3{break-after:avoid}.controls{display:none}*{print-color-adjust:exact}section{zoom:.84}}
+</style>
+<small>NG &nbsp; / &nbsp; ORACLE APEX 137 &nbsp; / &nbsp; PROPOSTA 06</small>
+<h1>Central de notificações</h1><a href="#modelo">Ir ao MER e aos exemplos do Maestro ↓</a> &nbsp; · &nbsp; <a href="#api">API e chamadas PL/SQL ↓</a>
+<p>O sininho ao lado do perfil reúne os avisos do usuário na empresa ativa. O número indica quantas notificações continuam <b>não lidas</b>. Abrir a lista mantém o contador intacto, para que o usuário possa consultar a fila sem perder pendências.</p>
+<div class="flex controls"><b>01 &nbsp; Experimente o painel</b><button onclick="reset()">Repor exemplos ↻</button></div>
+<section id="desktop"></section>
+<p>Os exemplos são fictícios. Clique no sino para fechar ou abrir. Marque uma mensagem como lida, volte para não lida e teste a exclusão. A simulação funciona localmente e volta ao início ao recarregar.</p>
+<h2>02 &nbsp; Uso no celular</h2>
+<section id="mobile" class="narrow"></section>
+<p>O segundo exemplo começa com todas as mensagens lidas. Selecione “Todas” e marque uma como não lida para ver o selo reaparecer. Os dois exemplos são independentes.</p>
+<script>
+const sample=[['×','Erro','#b82a44','Falha na importação','Revise a linha 12 do arquivo de invoices.','2 min'],['!','Atenção','#965505','Embarque amanhã','Confirme a autorização do processo 482.','18 min'],['i','Informação','#185ba1','Novo anexo','A equipe adicionou a fatura ao pedido 86.','1 h'],['✓','Sucesso','#007960','Invoice aprovada','A invoice 245 foi aprovada.','3 h']];
+function demo(el,m){
+let rows=sample.map((a,i)=>({a,u:!m&&i<3,id:i})),open=true,filter=m,ask=-1;
+function draw(focus){
+let n=rows.filter(r=>r.u).length,shown=rows.filter(r=>!filter||r.u);
+el.innerHTML=`<header><b style="color:white;font-size:17px">NG</b><button data-a="bell" aria-expanded="${open}" aria-label="Notificações, ${n} não lidas"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 6 2 7H3c0-1 2-2 2-7M10 20q2 3 4 0M12 2v1"/></svg>${n?'<sup>'+n+'</sup>':''}</button> Perfil ⌄</header><nav>Favoritos ⌄　 Exportação ⌄　 <b>Importação ⌄</b>　 Financeiro e Câmbio ⌄</nav><div class="desk"><div class="dash"><h3 style="font-size:21px">Dashboard importação</h3>Ações Pendentes<p></p><div>Pedido de Importação<b>12</b>A firmar</div><div>Invoice<b>4</b>Pendentes de aprovação</div></div>${open?`<article><div class="flex"><strong>Notificações</strong><button data-a="bell" aria-label="Fechar">✕</button></div><div class="flex"><button data-a="all" class="${filter?'':'on'}">Todas</button><button data-a="unread" class="${filter?'on':''}">Não lidas (${n})</button></div>${shown.map(({a,u,id})=>`<div class="item ${u?'new':''}"><i style="color:${a[2]}">${a[0]}</i><div><span style="color:${a[2]}">${a[1]}</span> · há ${a[5]} · ${u?'Não lida':'Lida'}<b>${a[3]}</b>${a[4]}<br>${ask===id?`Excluir este aviso?<br><button data-a="cancel">Cancelar</button><button class="del" data-a="yes${id}">Confirmar exclusão</button>`:`<button data-a="read${id}">Marcar como ${u?'lida':'não lida'}</button><button class="del" data-a="del${id}">Excluir</button>`}</div></div>`).join('')||`<center style="padding:38px 10px"><strong>${filter?'Tudo em dia':'Sem notificações'}</strong><p>${filter?'Você não tem avisos não lidos.':'Novos avisos aparecerão aqui.'}</p></center>`}</article>`:''}</div>`;
+if(focus)(el.querySelector('[data-a="'+focus+'"]')||el.querySelector('[data-a="bell"]')).focus({preventScroll:true})}
+el.onclick=e=>{let a=e.target.closest('button')?.dataset.a;if(!a)return;let id=Number(a.slice(-1));ask=-1;if(a==='bell')open=!open;if(a==='all'||a==='unread')filter=a==='unread';if(a.startsWith('del'))ask=id;if(a.startsWith('yes'))rows=rows.filter(r=>r.id!==id);if(a.startsWith('read')){let r=rows.find(r=>r.id===id);r.u=!r.u}draw(ask>=0?'cancel':a)};
+el.onkeydown=e=>{if(e.key==='Escape'){if(ask>=0)ask=-1;else open=false;draw('bell')}};draw()}
+function reset(){demo(document.querySelector('#desktop'),false);demo(document.querySelector('#mobile'),true)} reset()
+</script>
+<h2>03 &nbsp; Regras de produto</h2>
+<table><tr><th>Interação</th><th>Resultado esperado</th></tr>
+<tr><td>Receber</td><td>Exibir primeiro o aviso mais recente. Contar todos os ativos sem leitura, inclusive fora da página. Ocultar o selo em zero. Acima de 99, mostrar 99+ e anunciar o total exato ao leitor de tela.</td></tr>
+<tr><td>Ler e reabrir</td><td>Somente a ação explícita muda a leitura. Ao ler no filtro “Não lidas”, remover a linha desse filtro. Em “Todas”, permitir desfazer a leitura. Ler um erro não resolve o problema operacional.</td></tr>
+<tr><td>Excluir</td><td>Pedir confirmação. Ocultar apenas para o destinatário. Se estava não lida, reduzir o total em um. Cancelar preserva o estado. A exclusão proposta é lógica.</td></tr>
+<tr><td>Consultar</td><td>Carregar 20 por vez e oferecer “Carregar mais”. Mostrar data e hora locais no detalhe. Expandir textos longos sem alterar a leitura. Se houver destino autorizado, oferecer “Abrir registro”.</td></tr>
+<tr><td>Falha ou espera</td><td>Mostrar “Carregando avisos…”. Em erro, preservar o último total conhecido e oferecer “Tentar novamente”. Bloquear cliques repetidos durante a gravação. Nunca exibir zero por falha de consulta.</td></tr>
+</table>
+<h3>Catálogo inicial de tipos</h3>
+<p>Usar código estável, rótulo e ícone. <b>INFO</b> indica novidade, <b>SUCESSO</b> confirma conclusão, <b>ATENCAO</b> alerta para risco ou prazo, <b>ERRO</b> informa falha, <b>ACAO</b> solicita uma providência (ícone de tarefa) e <b>LEMBRETE</b> recorda um compromisso (relógio). Para ampliar o catálogo, atualizar validação, textos, ícones e testes na mesma versão.</p>
+<aside><b>Limites da primeira entrega.</b> Avisos internos e individuais. O painel abre sobre a página sem deslocar o conteúdo. No celular ocupa a largura disponível. E-mail, push, envio em massa e preferências por canal ficam para avaliação futura.</aside>
+<h2 id="modelo">04 &nbsp; Modelo de dados</h2>
+<p>Na aplicação NG, a página 8 apresenta o Dashboard importação. No catálogo do APEX, MPD_USUARIO_ARTEFATO_FAVORITO usa LOGIN e APLICACAO. MPD_USUARIO_TENANT usa ID_USUARIO, ID_TENANT e ID_TENANT_AUTORIZADO. Ambas têm identidade e campos de auditoria. A proposta combina esses padrões em <b>MPD_USUARIO_NOTIFICACAO</b>, com uma linha por destinatário e evento.</p>
+<h3>MER simplificado · Quem recebe e de onde vem o aviso</h3>
+<div style="overflow:auto"><svg viewBox="0 0 800 390" style="min-width:625px;width:100%;background:#f4f8fd" role="img" aria-label="A notificação pertence a um usuário e tenant, com vínculos opcionais à funcionalidade e à entidade."><rect x="12" y="12" width="302" height="70" rx="8" fill="white" stroke="#b9cde2"/><text x="24" y="39" font-size="14" font-weight="700" fill="#163e6b">MPD_USUARIO</text><text x="24" y="62" font-size="14" font-weight="400" fill="#163e6b">ID · destinatário</text><path d="M314 52h143" stroke="#40769b" stroke-width="2" /><text x="322" y="44" font-size="14" font-weight="400" fill="#163e6b">1</text><text x="414" y="44" font-size="14" font-weight="400" fill="#163e6b">0..N</text><rect x="12" y="98" width="302" height="70" rx="8" fill="white" stroke="#b9cde2"/><text x="24" y="125" font-size="14" font-weight="700" fill="#163e6b">MPD_TENANT</text><text x="24" y="148" font-size="14" font-weight="400" fill="#163e6b">ID · empresa</text><path d="M314 138h143" stroke="#40769b" stroke-width="2" /><text x="322" y="130" font-size="14" font-weight="400" fill="#163e6b">1</text><text x="414" y="130" font-size="14" font-weight="400" fill="#163e6b">0..N</text><rect x="12" y="184" width="302" height="70" rx="8" fill="white" stroke="#b9cde2"/><text x="24" y="211" font-size="14" font-weight="700" fill="#163e6b">MPD_FUNCIONALIDADE</text><text x="24" y="234" font-size="14" font-weight="400" fill="#163e6b">ID · CODIGO_ARTEFATO · ID_ENTIDADE</text><path d="M314 224h143" stroke-dasharray="6 4" stroke="#40769b" stroke-width="2" /><text x="322" y="216" font-size="14" font-weight="400" fill="#163e6b">0..1</text><text x="414" y="216" font-size="14" font-weight="400" fill="#163e6b">0..N</text><rect x="12" y="270" width="302" height="70" rx="8" fill="white" stroke="#b9cde2"/><text x="24" y="297" font-size="14" font-weight="700" fill="#163e6b">MPD_ENTIDADE</text><text x="24" y="320" font-size="14" font-weight="400" fill="#163e6b">ID · NOME_ENTIDADE</text><path d="M314 310h143" stroke="#40769b" stroke-width="2" /><text x="322" y="302" font-size="14" font-weight="400" fill="#163e6b">0..1</text><text x="414" y="302" font-size="14" font-weight="400" fill="#163e6b">0..N</text><rect x="457" y="8" width="332" height="374" rx="10" fill="#123a6d"/><text x="473" y="31" font-size="14" font-weight="700" fill="white">MPD_USUARIO_NOTIFICACAO</text><text x="473" y="57" font-size="14" font-weight="400" fill="white">FK   ID_USUARIO</text><text x="473" y="85" font-size="14" font-weight="400" fill="white">PK   ID</text><text x="473" y="143" font-size="14" font-weight="400" fill="white">FK   ID_TENANT</text><text x="473" y="170" font-size="14" font-weight="400" fill="#bde9ff">APLICACAO · ORIGEM · TIPO</text><text x="473" y="229" font-size="14" font-weight="400" fill="white">CODIGO_ARTEFATO</text><text x="473" y="256" font-size="14" font-weight="400" fill="#bde9ff">Destino opcional da navegação</text><text x="473" y="315" font-size="14" font-weight="400" fill="white">FK   ID_ENTIDADE</text><text x="473" y="342" font-size="14" font-weight="400" fill="#bde9ff">CHAVE_REGISTRO</text><text x="473" y="369" font-size="14" font-weight="400" fill="#bde9ff">CHAVE_EVENTO</text></svg></div>
+<p>As linhas contínuas representam chaves estrangeiras propostas. A linha tracejada indica a referência lógica à funcionalidade. Para o Maestro, a chave do evento garante <b>um aviso final por solicitação, destinatário, tenant e aplicação</b>. O Maestro é uma fonte de eventos e não exige vínculo direto entre as tabelas. MPD_USUARIO_TENANT valida o vínculo do destinatário com a empresa.</p>
+<aside><b>Qual tela abrir e a que entidade pertence a chave?</b> A funcionalidade indica o destino. A entidade dá significado à chave. Por exemplo, o número 245 pode ser uma invoice ou um pedido. Mesmo que a tela mude, o par entidade e chave continua identificando a origem.</aside>
+<p>O catálogo confirma que MPD_FUNCIONALIDADE possui ID, ID_APLICACAO, CODIGO_ARTEFATO e ID_ENTIDADE. A notificação guarda <b>CODIGO_ARTEFATO</b>. Para localizar a funcionalidade, comparar esse valor com MPD_FUNCIONALIDADE.CODIGO_ARTEFATO e filtrar por ID_APLICACAO, resolvido a partir de APLICACAO. O catálogo consultado mostra a chave primária em ID e a obrigatoriedade do código. Não identifiquei uma restrição de unicidade sobre o código isolado. Por isso, o MER representa uma relação lógica. Se a consulta retornar zero ou várias funcionalidades, preservar o aviso sem link e registrar a inconsistência. A entidade da notificação é uma referência direta a MPD_ENTIDADE.ID. Só aproveitar a entidade da funcionalidade quando ela representar a origem real do registro.</p>
+<h3>Uma invoice, duas solicitações, dois resultados</h3>
+<p>Às 09h02, o Maestro termina a validação da invoice 245 com erro. O usuário corrige a moeda e solicita outra validação. Às 09h15, ela termina com sucesso. Os dois avisos abrem a mesma invoice e cada um preserva o resultado da sua execução.</p>
+<table><tr><th>Campo</th><th>Aviso 501 · 09h02</th><th>Aviso 502 · 09h15</th><th>Aviso 503 · 09h20</th></tr>
+<tr><td>ORIGEM</td><td>MAESTRO</td><td>MAESTRO</td><td>MAESTRO</td></tr>
+
+<tr><td>TIPO</td><td style="color:#aa2342">ERRO</td><td style="color:#007561">SUCESSO</td><td>SUCESSO</td></tr>
+<tr><td>TITULO</td><td>Falha na validação</td><td>Validação concluída</td><td>Exportação concluída</td></tr>
+<tr><td>MENSAGEM</td><td>Informe a moeda da invoice 245 e tente novamente.</td><td>Invoice 245 validada sem divergências.</td><td>O Maestro exportou 120 invoices.</td></tr>
+
+<tr><td>ID_ENTIDADE</td><td>17 · Invoice</td><td>17 · Invoice</td><td>NULL</td></tr>
+<tr><td>CODIGO_ARTEFATO</td><td>TD1062</td><td>TD1062</td><td>NULL</td></tr>
+<tr style="background:#eaf3ff"><td>CHAVE_REGISTRO</td><td>245</td><td>245</td><td>NULL</td></tr>
+<tr style="background:#e1f7ef"><td>CHAVE_EVENTO</td><td>MAE:8101:FIM</td><td>MAE:8102:FIM</td><td>MAE:8103:FIM</td></tr>
+<tr><td>DATA_LEITURA</td><td>09h04</td><td>NULL</td><td>NULL</td></tr></table>
+<p>Dados fictícios do mesmo dia. O exemplo grava TD1062 como código de destino e 17 como ID da entidade Invoice. As três linhas têm ID_TENANT = 7, ID_USUARIO = 42, APLICACAO = NG e DATA_EXCLUSAO = NULL. O sino mostra <b>2</b>. Os horários resumem os timestamps. TD1062 é o código observado na lista de invoices. Validar a rota de detalhe antes de habilitar o link.</p>
+<aside><b>CHAVE_REGISTRO responde “qual registro?”</b> Na entidade 17, a chave 245 identifica a invoice. O código TD1062 localiza a funcionalidade na aplicação NG. O lote 8103 reúne vários registros, por isso não oferece “Abrir registro”.<br><br><b>CHAVE_EVENTO responde “já avisei sobre isso?”</b> MAE identifica a origem, 8102 identifica a solicitação e FIM indica seu encerramento. Se o Maestro reenviar esse resultado, a API devolve 502. O contador permanece em 2. Uma nova solicitação ganha outro ID, mesmo para a invoice 245.</aside>
+<h3>Como o Maestro alimenta a central</h3>
+<ol><li><b>Na solicitação.</b> Preservar o usuário que pediu a execução, tenant e aplicação de origem. MAE_SOLICITACAO_EXECUCAO possui ID_USUARIO e ID_TENANT opcionais. Validar o preenchimento ao enfileirar uma ação de usuário. Preservar também a aplicação no contexto persistido da solicitação, sem depender de sessão APEX aberta.</li>
+<li><b>Ao terminar.</b> Localizar em PKG_MAESTRO_WORKER e PKG_MAESTRO_WORKER_RUN o ponto que persiste o resultado definitivo. Mapear STATUS e DT_FIM para SUCESSO ou ERRO. Se ainda houver nova tentativa programada, aguardar. Confirmar na implementação os códigos reais e o tratamento de cancelamento e expiração.</li>
+<li><b>Ao montar o aviso.</b> Usar o ID da solicitação na composição de CHAVE_EVENTO, sem gravá-lo em coluna separada. Aproveitar ID_NEGOCIO como CHAVE_REGISTRO apenas quando identificar um único registro. Resolver a funcionalidade de destino na aplicação correta, e gravar seu CODIGO_ARTEFATO. Se houver ambiguidade, deixar o destino nulo. Preencher ID_ENTIDADE quando a origem for conhecida. O artefato que executa a tarefa pode ser diferente da tela de consulta. Traduzir MOTIVO_FALHA para uma orientação segura ao usuário.</li>
+<li><b>Na entrega.</b> Após persistir o resultado, chamar a API abaixo. Se a entrega falhar, registrar a pendência técnica e reconciliar solicitações finais sem aviso pela chave do evento no escopo do destinatário, tenant e aplicação, incluindo excluídos na verificação. Limitar a reconciliação à janela anterior ao expurgo dos avisos. Repetir apenas a entrega. Manter o resultado do trabalho intacto.</li></ol>
+<p>Se faltar destinatário ou empresa, registrar a inconsistência para tratamento e bloquear o envio. Confirmar se a coalescência de solicitações reúne usuários diferentes. Nesse caso, preservar cada solicitante em vínculo próprio antes de consolidar o trabalho.</p>
+<h3>Dicionário da tabela proposta</h3>
+<table><tr><th>Coluna proposta</th><th>Tipo e regra</th></tr>
+<tr><td>ID</td><td>NUMBER, chave primária, identidade BY DEFAULT.</td></tr>
+<tr><td>ID_TENANT, ID_USUARIO</td><td>NUMBER obrigatórios. Validar o vínculo ativo e as chaves estrangeiras conforme o cadastro existente.</td></tr>
+<tr><td>APLICACAO</td><td>VARCHAR2(32 CHAR) obrigatório. Reutilizar o identificador canônico da aplicação.</td></tr>
+<tr><td>TIPO, TITULO, MENSAGEM</td><td>VARCHAR2 de 16, 120 e 1000 CHAR, respectivamente. Obrigatórios, sem texto em branco. Restringir TIPO aos códigos do catálogo.</td></tr>
+<tr><td>ORIGEM</td><td>VARCHAR2(30 CHAR) obrigatório. APLICACAO por padrão ou MAESTRO para execução em segundo plano.</td></tr><tr><td>CODIGO_ARTEFATO</td><td>VARCHAR2(256 CHAR) opcional. Referência lógica a MPD_FUNCIONALIDADE.CODIGO_ARTEFATO no contexto da aplicação. Sem código, o aviso permanece disponível sem navegação.</td></tr>
+<tr><td>ID_ENTIDADE</td><td>NUMBER opcional. FK para MPD_ENTIDADE(ID). Identifica a entidade de origem de CHAVE_REGISTRO. Pode ficar nulo mesmo com chave preenchida.</td></tr>
+<tr><td>CHAVE_REGISTRO</td><td>VARCHAR2(200 CHAR) opcional. Identificador de negócio. Pode ser preservado sem funcionalidade. A FK da entidade valida o cadastro da entidade. A existência e a permissão sobre o registro são verificadas pela rotina de negócio.</td></tr>
+<tr><td>CHAVE_EVENTO</td><td>VARCHAR2(128 CHAR) obrigatório para MAESTRO e opcional nas demais origens. Identifica uma ocorrência na origem para evitar duplicação em reprocessamentos.</td></tr>
+<tr><td>DATA_LEITURA, DATA_EXCLUSAO</td><td>TIMESTAMP(6), inicialmente nulos. Limpar a primeira ao marcar como não lida. Preencher a segunda ao excluir.</td></tr>
+<tr><td>ID_USUARIO_INCLUIU, DATA_INCLUSAO</td><td>NUMBER e TIMESTAMP(6). Registrar autor e instante na inclusão. Data obrigatória. Definir conta técnica para processos automáticos.</td></tr>
+<tr><td>ID_USUARIO_ALTEROU, DATA_ALTERACAO</td><td>NUMBER e TIMESTAMP(6). Preencher a cada mudança efetiva conforme a rotina de auditoria existente.</td></tr></table>
+<h3>Consultas e integridade</h3>
+<p>Filtrar sempre pelo trio tenant, usuário e aplicação. A lista exige DATA_EXCLUSAO nula. O contador exige também DATA_LEITURA nula. Ordenar por DATA_INCLUSAO e ID decrescentes e usar esse par como cursor. Avaliar um índice com o trio, DATA_EXCLUSAO e a dupla de ordenação. Medir o custo da contagem antes de acrescentar índice para leitura.</p>
+<p>Para eventos com chave, propor índice único funcional com as quatro expressões condicionadas a CHAVE_EVENTO preenchida (trio e chave). Assim, avisos sem chave podem se repetir. Manter a proteção após exclusão lógica até o expurgo.</p>
+<aside><b>Antes do DDL.</b> Confirmar qual ID representa a empresa ativa em acesso delegado, como o login resolve o usuário e como as tabelas recebem auditoria. Conferir restrições, gatilhos, fuso e convenção de nomes. Aprovar prazo de retenção e janela de deduplicação antes de agendar expurgo.</aside>
+<h2 id="api">05 &nbsp; API de criação em PL/SQL</h2>
+<p>Proponho o pacote <b>BO_MPD_USUARIO_NOTIFICACAO</b>, seguindo o nome observado em BO_MPD_USUARIO_ARTEFATO_FAVORITO. Antes de criar o pacote, revisar PKG_MENSAGEM e SRV_APLICACAO_MENSAGEM para identificar textos e rotinas aproveitáveis. A consulta ao catálogo confirmou os nomes, sem verificar a lógica interna.</p>
+<p><b>O Maestro chama a versão completa de CRIAR</b> assim que o resultado definitivo estiver persistido. O próprio Maestro reúne os dados da execução. A API de notificações recebe o aviso pronto e pode ser usada também por outros módulos.</p>
+<h3>05.1 &nbsp; Três formas de criar um aviso</h3>
+<p>As assinaturas propostas usam %TYPE para seguir os tipos das colunas da etapa 04. As duas primeiras obtêm empresa e aplicação do contexto autenticado, definem ORIGEM como APLICACAO e delegam à terceira. Sem contexto válido, a chamada curta deve falhar.</p>
+<pre>-- 1. Aviso simples com tipo INFO e título Informação
+procedure criar(
+  p_id_usuario       in  mpd_usuario_notificacao.id_usuario%type,
+  p_mensagem         in  mpd_usuario_notificacao.mensagem%type);
+
+-- 2. Aviso com tipo e título definidos pelo módulo
+procedure criar(
+  p_id_usuario       in  mpd_usuario_notificacao.id_usuario%type,
+  p_tipo             in  mpd_usuario_notificacao.tipo%type,
+  p_titulo           in  mpd_usuario_notificacao.titulo%type,
+  p_mensagem         in  mpd_usuario_notificacao.mensagem%type);
+
+-- 3. Contexto explícito e retorno do ID
+procedure criar(
+  p_id_tenant        in  mpd_usuario_notificacao.id_tenant%type,
+  p_aplicacao        in  mpd_usuario_notificacao.aplicacao%type,
+  p_id_usuario       in  mpd_usuario_notificacao.id_usuario%type,
+  p_tipo             in  mpd_usuario_notificacao.tipo%type,
+  p_titulo           in  mpd_usuario_notificacao.titulo%type,
+  p_mensagem         in  mpd_usuario_notificacao.mensagem%type,
+  p_id_notificacao   out mpd_usuario_notificacao.id%type,
+  p_chave_evento     in  mpd_usuario_notificacao.chave_evento%type default null,
+  p_codigo_artefato  in  mpd_usuario_notificacao.codigo_artefato%type default null,
+  p_id_entidade      in  mpd_usuario_notificacao.id_entidade%type default null,
+  p_chave_registro   in  mpd_usuario_notificacao.chave_registro%type default null,
+  p_origem           in  mpd_usuario_notificacao.origem%type default 'APLICACAO');</pre>
+<p>Exemplos das versões curtas em uma sessão autenticada, com o destinatário 42 já autorizado.</p>
+<pre>begin
+  bo_mpd_usuario_notificacao.criar(
+    p_id_usuario => 42,
+    p_mensagem   => 'Um novo anexo está disponível.');
+
+  bo_mpd_usuario_notificacao.criar(
+    p_id_usuario => 42,
+    p_tipo       => 'ATENCAO',
+    p_titulo     => 'Embarque amanhã',
+    p_mensagem   => 'Confirme a autorização do processo 482.');
+end;</pre>
+<h3>05.2 &nbsp; Como o Maestro preenche os parâmetros</h3>
+<table><tr><th>Parâmetros de CRIAR</th><th>Origem ou regra</th></tr>
+<tr><td>p_id_tenant e p_id_usuario</td><td>Usar ID_TENANT e ID_USUARIO da solicitação. Validar o vínculo do solicitante. A conta técnica que executa o trabalho aparece apenas na auditoria.</td></tr>
+<tr><td>p_aplicacao e p_origem</td><td>Recuperar a aplicação preservada ao enfileirar a tarefa. Informar MAESTRO como origem, inclusive quando a sessão APEX já tiver terminado.</td></tr>
+<tr><td>p_tipo, p_titulo e p_mensagem</td><td>Converter o resultado final em SUCESSO ou ERRO. Informar o que aconteceu e como corrigir uma falha, sem expor SQLERRM ou dados sensíveis.</td></tr>
+<tr><td>p_chave_evento</td><td>Obrigatória para MAESTRO. Montar com <code>'MAE:' || to_char(l_solicitacao.id, 'TM9') || ':FIM'</code>. O resultado fica em TIPO. A chave permanece igual em qualquer reenvio da mesma conclusão.</td></tr>
+<tr><td>p_codigo_artefato</td><td>Código opcional de MPD_FUNCIONALIDADE na aplicação de destino. Se a rota for ambígua, omitir o código e entregar o texto.</td></tr>
+<tr><td>p_id_entidade e p_chave_registro</td><td>Opcionais. Validar a entidade em MPD_ENTIDADE. Aproveitar ID_NEGOCIO se representar um único registro. Para o lote 8103, omitir os dois parâmetros e o código de artefato.</td></tr>
+<tr><td>p_id_notificacao</td><td>Saída com o ID gerado ou recuperado em uma repetição. A API inicia DATA_LEITURA e DATA_EXCLUSAO nulas na inclusão e segue a auditoria do sistema.</td></tr></table>
+<h3>05.3 &nbsp; Chamadas do Maestro para a invoice 245</h3>
+<p>Os blocos abaixo ilustram dois encerramentos independentes, com os valores fictícios da etapa 04. Em produção, o worker executa apenas a chamada correspondente ao resultado final. Se ainda houver tentativa automática pendente, aguarda o encerramento.</p>
+<h3>Solicitação 8101 · Falha na validação</h3>
+<pre>declare
+  l_id_notificacao mpd_usuario_notificacao.id%type;
+begin
+  bo_mpd_usuario_notificacao.criar(
+    p_id_tenant        => 7,
+    p_aplicacao        => 'NG',
+    p_id_usuario       => 42,
+    p_tipo             => 'ERRO',
+    p_titulo           => 'Falha na validação',
+    p_mensagem         => 'Informe a moeda da invoice 245 e tente novamente.',
+    p_id_notificacao   => l_id_notificacao,
+    p_chave_evento     => 'MAE:8101:FIM',
+    p_codigo_artefato  => 'TD1062',
+    p_id_entidade      => 17,
+    p_chave_registro   => '245',
+    p_origem           => 'MAESTRO');
+end;
+</pre><h3>Solicitação 8102 · Validação concluída</h3>
+<pre>declare
+  l_id_notificacao mpd_usuario_notificacao.id%type;
+begin
+  bo_mpd_usuario_notificacao.criar(
+    p_id_tenant        => 7,
+    p_aplicacao        => 'NG',
+    p_id_usuario       => 42,
+    p_tipo             => 'SUCESSO',
+    p_titulo           => 'Validação concluída',
+    p_mensagem         => 'Invoice 245 validada sem divergências.',
+    p_id_notificacao   => l_id_notificacao,
+    p_chave_evento     => 'MAE:8102:FIM',
+    p_codigo_artefato  => 'TD1062',
+    p_id_entidade      => 17,
+    p_chave_registro   => '245',
+    p_origem           => 'MAESTRO');
+end;
+</pre>
+<aside><b>Resultado esperado.</b> A primeira chamada cria o aviso 501 do exemplo. Depois da correção, a nova solicitação gera o aviso 502 para a mesma invoice. Reenviar MAE:8102:FIM devolve o ID de 502 e preserva leitura e exclusão. Os IDs reais são gerados pelo banco.</aside>
+<h3>05.4 &nbsp; Validação e transação</h3>
+<p>Validar contexto, destinatário, tipo, textos obrigatórios, limites de tamanho e referências informadas. Reservar o prefixo MAE: para o Maestro. Proteger a combinação de tenant, aplicação, usuário e chave de evento pelo índice único proposto. Em caso de concorrência, recuperar o aviso existente e sinalizar conflito se o conteúdo divergir.</p>
+<p>CRIAR não executa COMMIT nem ROLLBACK. O chamador controla a transação. No Maestro, concluir o tratamento do negócio e persistir o resultado final antes da entrega. Confirmar o aviso em transação própria do chamador. Se a gravação falhar, registrar a pendência e repetir somente a entrega com a mesma chave. Para chamadas síncronas, confirmar o aviso de sucesso junto com o negócio e registrar erros após a reversão.</p>
+<h3>Operações do destinatário</h3>
+<table><tr><th>Operação lógica</th><th>Contrato de retorno</th></tr>
+<tr><td>CONTAR_NAO_LIDAS()</td><td>Total inteiro no contexto da sessão.</td></tr>
+<tr><td>LISTAR(filtro, cursor, limite)</td><td>Itens com ID, tipo, título, texto, datas e ação disponível, mais próximo cursor e total não lido global.</td></tr>
+<tr><td>MARCAR_LIDA(id) e MARCAR_NAO_LIDA(id)</td><td>Estado final e total recalculado. Repetir a mesma ação preserva o resultado e a data original. Não alterar excluídas.</td></tr>
+<tr><td>EXCLUIR(id)</td><td>Resultado e total atualizado. Repetir não reduz novamente o contador. Para item alheio ou inexistente, usar a mesma resposta de indisponibilidade.</td></tr></table>
+<h2>06 &nbsp; Integração com o APEX</h2>
+<ol><li><b>Cabeçalho.</b> Inserir o botão na barra de navegação antes do perfil e hospedar o painel na página global da aplicação 137. Conferir os modelos de página autenticados e evitar uma segunda instância em diálogos.</li>
+<li><b>Comunicação.</b> Criar processos AJAX de consulta e alteração que chamem o pacote. O navegador informa apenas operação, ID ou paginação. Resolver identidade e escopo no servidor em cada chamada. Restringir CRIAR aos processos internos autorizados.</li>
+<li><b>Atualização.</b> Consultar o total ao entrar, ao retomar a aba e a cada 60 segundos enquanto visível, como ponto de partida. Atualizar a lista ao abrir e após ações. Descartar respostas antigas e interromper consultas ao expirar a sessão. Medir carga com várias abas.</li>
+<li><b>Proteção.</b> Aplicar os filtros de propriedade no próprio comando de alteração. Renderizar mensagens como texto. Gerar links internos na sessão atual após conferir permissão para a funcionalidade e o registro. Exibir “Abrir registro” somente com destino, chave e rota compatíveis. Se a entidade estiver ausente, exigir que a rota identifique o tipo de registro sem ambiguidade. Nunca guardar URL de sessão. Ao trocar de empresa, limpar o painel antes de consultar novamente.</li>
+<li><b>Acessibilidade.</b> Oferecer navegação por teclado, foco visível, fechamento por Escape e retorno ao sino. Anunciar mudanças de total sem interromper a leitura. Manter rótulos de tipo e leitura além da cor.</li></ol>
+<h2>07 &nbsp; Execução e aceite</h2>
+<table><tr><th>Etapa e responsável</th><th>Entrega para avançar</th></tr>
+<tr><td>1 · Produto e dados</td><td>Validar os mockups, regras de leitura, retenção, vínculo de tenant e primeiro evento. Usar como piloto a validação em segundo plano pelo Maestro, com sucesso e erro para o solicitante.</td></tr>
+<tr><td>2 · Banco de dados</td><td>Revisar padrões locais. Preparar migração versionada, índices, auditoria e pacote. Compilar e testar as três assinaturas em homologação.</td></tr>
+<tr><td>3 · Equipe APEX</td><td>Integrar barra, painel, processos e estados de falha. Ativar apenas para o grupo piloto. Validar desktop e celular.</td></tr>
+<tr><td>4 · Integração e QA</td><td>Gerar evento real de teste, executar os cenários abaixo e registrar tempos de consulta com volume representativo.</td></tr>
+<tr><td>5 · Operação</td><td>Exportar a aplicação antes da mudança. Publicar banco, interface e produtor nessa ordem. Monitorar erros, latência, duplicidade e crescimento. Ampliar após aceite.</td></tr></table>
+<h3>Testes que determinam o aceite</h3>
+<ul><li><b>Origem e destino.</b> Testar o mesmo código em aplicações distintas e bloquear a navegação quando houver duplicidade na aplicação ativa. Testar a chave 245 em duas entidades, a chave com entidade nula, o aviso sem destino e o lote sem registro. Rejeitar IDs inexistentes e impedir navegação ambígua ou incompatível.</li><li><b>Maestro.</b> Encerrar a sessão antes da conclusão e conferir o aviso no próximo acesso. Testar erro transitório seguido de sucesso com um único aviso, erro definitivo, nova solicitação do mesmo registro e recuperação após falha de entrega. Reenviar após exclusão e verificar que o aviso permanece oculto.</li><li><b>Contagem.</b> Com três não lidas, abrir mantém 3. Ler uma resulta em 2. Reverter retorna a 3. Excluir uma lida mantém 3. Excluir uma não lida resulta em 2. Atualizar a página preserva o estado.</li>
+<li><b>Limites.</b> Validar zero, 1, 99 e 100, paginação com 21 itens e inserção entre páginas sem repetição. Conferir os seis tipos, acentos e limites de texto.</li>
+<li><b>Isolamento.</b> Testar dois usuários na mesma empresa e um usuário em duas empresas. Nenhuma lista, contagem, alteração ou link pode cruzar o escopo autorizado.</li>
+<li><b>Concorrência.</b> Repetir criação com a mesma chave em duas sessões e obter um ID. Excluir em uma aba e tentar ler na outra sem restaurar o item. Simular perda de conexão e sessão expirada.</li>
+<li><b>Transação.</b> Reverter o negócio e confirmar ausência do aviso de sucesso. Validar que o aviso de falha persistiu após o tratamento do erro.</li>
+<li><b>Usabilidade.</b> Testar largura de 360 px, teclado, leitor de tela, confirmação e cancelamento da exclusão. Confirmar que o perfil e os menus continuam acessíveis.</li></ul>
+<aside><b>Reversão.</b> Desligar primeiro os produtores e ocultar o sino. Suspender as consultas periódicas, restaurar os componentes anteriores e preservar os registros para diagnóstico. Reativar somente após reconciliar o contador com a tabela e repetir os testes afetados.</aside>
+<p><small>NG &nbsp; / &nbsp; PLANEJAMENTO PARA REVISÃO</small></p>
+<p>Os mockups usam dados locais e ilustram as ações individuais. Paginação, navegação para registros, sincronização e persistência pertencem à implementação futura. Nenhum objeto foi criado no ambiente.</p></html>
